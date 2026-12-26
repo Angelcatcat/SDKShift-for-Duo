@@ -300,19 +300,12 @@ private struct VerticalNameIndex<Scope: View>: View {
     private let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ").map(String.init) + ["#"]
     var body: some View {
         GeometryReader { geometry in
-            let railHeight = min(540.0, max(1, geometry.size.height - 32))
+            let railHeight: CGFloat = min(540, max(1, geometry.size.height - 32))
             VStack(spacing: 0) {
                 scope()
                 VStack(spacing: 0) {
                     ForEach(letters, id: \.self) { letter in
-                        Text(letter)
-                            .font(.system(size: min(12, railHeight / 27 * 0.72), weight: .semibold))
-                            .foregroundStyle(selected == letter ? Color.white : (targets[letter] == nil ? Color.secondary.opacity(0.35) : Color.teal))
-                            .frame(width: 44, height: railHeight / 27)
-                            .background(selected == letter ? Color.teal : Color.clear, in: Capsule())
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityLabel(Text("Name index") + Text(" " + letter))
-                            .accessibilityAction { select(letter) }
+                        indexLetter(letter, height: railHeight / CGFloat(letters.count))
                     }
                 }
                 .overlay {
@@ -334,6 +327,18 @@ private struct VerticalNameIndex<Scope: View>: View {
                     .offset(x: -80).allowsHitTesting(false).accessibilityHidden(true)
             }
         }
+    }
+    private func indexLetter(_ letter: String, height: CGFloat) -> some View {
+        let isSelected = selected == letter
+        let color: Color = targets[letter] == nil ? .secondary.opacity(0.35) : .teal
+        return Text(verbatim: letter)
+            .font(.system(size: min(12, height * 0.72), weight: .semibold))
+            .foregroundStyle(isSelected ? Color.white : color)
+            .frame(width: 44, height: height)
+            .background(isSelected ? Color.teal : Color.clear, in: Capsule())
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(Text("Name index") + Text(" " + letter))
+            .accessibilityAction { select(letter) }
     }
     private func select(_ letter: String) {
         guard selected != letter else { return }
