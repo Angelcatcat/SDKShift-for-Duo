@@ -1,0 +1,29 @@
+name: SDKShift checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check translations
+        run: python3 Tests/check_localizations.py
+      - name: Run workspace tests with the mock gateway
+        run: |
+          swiftc -parse-as-library Sources/ShiftWorkspace.swift Tests/WorkspaceChecks.swift \
+            -o "$RUNNER_TEMP/workspace-checks"
+          "$RUNNER_TEMP/workspace-checks"
+      - name: Type-check the SwiftUI app against the installed iOS SDK
+        run: |
+          xcrun swiftc -typecheck -parse-as-library -swift-version 5 \
+            -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" \
+            -target "arm64-apple-ios$(xcrun --sdk iphoneos --show-sdk-version)" \
+            -import-objc-header Sources/Bridge.h Sources/*.swift
