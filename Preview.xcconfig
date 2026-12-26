@@ -1,0 +1,14 @@
+PRODUCT_NAME = SDKShiftPreview
+PRODUCT_BUNDLE_IDENTIFIER = com.angelcatcat.sdkshift.preview
+MARKETING_VERSION = 1.0.4
+CURRENT_PROJECT_VERSION = 1
+TARGETED_DEVICE_FAMILY = 1,2
+SWIFT_VERSION = 5.0
+CLANG_ENABLE_MODULES = YES
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = SDKShift Preview
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+LOCALIZATION_PREFERS_STRING_CATALOGS = NO
