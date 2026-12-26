@@ -116,6 +116,7 @@
 "Cancel" = "Cancel";
 
 // SDKShift interface. Untranslated engine diagnostics fall back to English.
+"Follow System (%@)" = "Follow System (%@)";
 "Default SDK" = "Default SDK";
 "Current SDK" = "Current SDK";
 "Customize SDK" = "Customize SDK";

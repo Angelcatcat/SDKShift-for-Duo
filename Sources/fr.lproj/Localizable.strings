@@ -70,6 +70,7 @@
 "The app list could not be read yet." = "The app list could not be read yet.";
 "Search apps or bundle IDs" = "Search apps or bundle IDs";
 "Legacy SDK" = "Legacy SDK";
+"Follow System (%@)" = "Suivre le système (%@)";
 "Default SDK" = "SDK par défaut";
 "Queue changes or restorations from Apps." = "Ajoutez des modifications ou restaurations depuis Apps.";
 "This matches the current SDK. No change is needed." = "Identique au SDK actuel. Aucune modification nécessaire.";

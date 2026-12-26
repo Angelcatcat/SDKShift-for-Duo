@@ -70,6 +70,7 @@
 "The app list could not be read yet." = "The app list could not be read yet.";
 "Search apps or bundle IDs" = "Search apps or bundle IDs";
 "Legacy SDK" = "Legacy SDK";
+"Follow System (%@)" = "跟隨系統（%@）";
 "Default SDK" = "預設 SDK";
 "Queue changes or restorations from Apps." = "請從應用頁面加入變更或還原操作。";
 "This matches the current SDK. No change is needed." = "與目前 SDK 相同，不需變更。";

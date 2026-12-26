@@ -5,6 +5,10 @@ struct ReleaseTag: Codable, Hashable, Comparable, CustomStringConvertible {
     let major: Int
     let minor: Int
     let patch: Int
+    static let presets = [
+        ReleaseTag(major: 27, minor: 0, patch: 0),
+        ReleaseTag(major: 27, minor: 2, patch: 0)
+    ]
     static var destination: ReleaseTag { fromSystemVersion(ProcessInfo.processInfo.operatingSystemVersion) }
     static func fromSystemVersion(_ version: OperatingSystemVersion) -> ReleaseTag {
         ReleaseTag(major: version.majorVersion, minor: version.minorVersion, patch: version.patchVersion)
@@ -60,7 +64,13 @@ struct WorkspaceArchive: Codable {
 
 @MainActor @Observable
 final class ShiftWorkspace {
-    let defaultSDK: ReleaseTag
+    private static let presetKey = "sdkshift.sdkPreset"
+    let systemSDK: ReleaseTag
+    // A nil preference follows the OS, even when its version matches a preset.
+    var selectedPreset: ReleaseTag? {
+        didSet { storage.set(selectedPreset?.description, forKey: Self.presetKey) }
+    }
+    var defaultSDK: ReleaseTag { selectedPreset ?? systemSDK }
     var inventory: [AppEntry] = []
     var requests: [String: ChangeRequest] = [:]
     var busy = false
@@ -70,9 +80,11 @@ final class ShiftWorkspace {
     private let storage: UserDefaults
     private let archiveKey = "sdkshift.workspace.v2"
     var queue: [ChangeRequest] { requests.values.sorted { $0.app.title.localizedStandardCompare($1.app.title) == .orderedAscending } }
-    init(defaults: UserDefaults = .standard, defaultSDK: ReleaseTag = .destination) {
-        self.defaultSDK = defaultSDK
+    init(defaults: UserDefaults = .standard, systemSDK: ReleaseTag = .destination) {
         storage = defaults
+        self.systemSDK = systemSDK
+        let savedPreset = defaults.string(forKey: Self.presetKey)
+        selectedPreset = ReleaseTag.presets.first { $0.description == savedPreset }
         if let data = storage.data(forKey: archiveKey), let saved = try? JSONDecoder().decode(WorkspaceArchive.self, from: data) {
             archive = saved
         } else {

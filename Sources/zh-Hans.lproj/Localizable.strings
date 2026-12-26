@@ -77,6 +77,7 @@
 "App Group %@ is unavailable. Check the signed application-groups entitlement and provisioning profile." = "App Group %@ 不可用，请检查签名中的应用组权限和描述文件。";
 
 // SDKShift interface. Untranslated engine diagnostics fall back to English.
+"Follow System (%@)" = "跟随系统（%@）";
 "Default SDK" = "默认 SDK";
 "Current SDK" = "当前 SDK";
 "Customize SDK" = "自定义 SDK";

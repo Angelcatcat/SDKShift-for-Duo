@@ -111,12 +111,7 @@ private struct LibraryScreen: View {
                         .lineLimit(1).minimumScaleFactor(0.65)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    HStack(spacing: 8) {
-                        Image(systemName: "arrow.triangle.swap").foregroundStyle(.teal)
-                        Text("Default SDK").foregroundStyle(.secondary)
-                        Text(workspace.defaultSDK.description).monospacedDigit().fontWeight(.semibold)
-                    }
-                    .font(.subheadline)
+                    DefaultSDKPicker()
                     Label("Restart your iPhone after applying", systemImage: "restart")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -198,6 +193,29 @@ private struct LibraryScreen: View {
                 Label("View report", systemImage: "doc.text.magnifyingglass")
             }
         }
+    }
+}
+private struct DefaultSDKPicker: View {
+    @Environment(ShiftWorkspace.self) private var workspace
+    var body: some View {
+        @Bindable var workspace = workspace
+        Menu {
+            Picker("Default SDK", selection: $workspace.selectedPreset) {
+                Text("Follow System (\(workspace.systemSDK.description))").tag(nil as ReleaseTag?)
+                ForEach(ReleaseTag.presets, id: \.self) { version in
+                    Text(verbatim: version.description).tag(Optional(version))
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Label("Default SDK", systemImage: "arrow.triangle.swap")
+                Text(verbatim: workspace.defaultSDK.description).monospacedDigit().fontWeight(.semibold)
+                Image(systemName: "chevron.down").font(.caption2)
+            }
+            .font(.subheadline)
+            .frame(minHeight: 44)
+        }
+        .disabled(workspace.busy)
     }
 }
 private struct AppOffsetPreference: PreferenceKey {
@@ -456,6 +474,46 @@ private struct ApplicationTile: View {
         .sheet(isPresented: $recovering) { SDKEditor(app: app, purpose: .verifiedRecovery).environment(workspace) }
     }
 }
+private struct SDKVersionField: View {
+    @Environment(ShiftWorkspace.self) private var workspace
+    @Binding var input: String
+    var allowsPresets = true
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        if allowsPresets {
+            ViewThatFits(in: .horizontal) {
+                HStack { presetButtons }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading) { presetButtons }
+            }
+            .buttonStyle(.bordered)
+            if !ReleaseTag.presets.contains(workspace.systemSDK) {
+                Button("Use \(workspace.systemSDK.description)") { select(workspace.systemSDK) }
+            }
+        }
+        TextField("SDK version", text: $input).keyboardType(.decimalPad)
+            .autocorrectionDisabled().textInputAutocapitalization(.never)
+            .focused($editing)
+        Text("Enter major.minor or major.minor.patch. Major: 1–99; minor and patch: 0–99.")
+            .font(.footnote).foregroundStyle(.secondary)
+    }
+
+    private var presetButtons: some View {
+        ForEach(ReleaseTag.presets, id: \.self) { version in
+            let selected = ReleaseTag.parse(input) == version
+            Button { select(version) } label: {
+                Label(version.description, systemImage: selected ? "checkmark.circle.fill" : "circle")
+                    .monospacedDigit()
+            }
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+    }
+
+    private func select(_ version: ReleaseTag) {
+        editing = false
+        input = version.description
+    }
+}
 private struct BulkSDKEditor: View {
     @Environment(ShiftWorkspace.self) private var workspace
     @Environment(\.dismiss) private var dismiss
@@ -467,11 +525,7 @@ private struct BulkSDKEditor: View {
         NavigationStack {
             Form {
                 Section("Target SDK") {
-                    TextField("SDK version", text: $input).keyboardType(.decimalPad)
-                        .autocorrectionDisabled().textInputAutocapitalization(.never)
-                    Button("Use \(workspace.defaultSDK.description)") { input = workspace.defaultSDK.description }
-                    Text("Enter major.minor or major.minor.patch. Major: 1–99; minor and patch: 0–99.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    SDKVersionField(input: $input)
                     if let target { LabeledContent("Target SDK", value: target.description) }
                     else { Text("Invalid SDK version").foregroundStyle(.red) }
                 }
@@ -525,13 +579,7 @@ private struct SDKEditor: View {
                     LabeledContent("Current SDK", value: app.version.description)
                 }
                 Section("Target SDK") {
-                    TextField("SDK version", text: $input).keyboardType(.decimalPad)
-                        .autocorrectionDisabled().textInputAutocapitalization(.never)
-                    if !isRecovery {
-                        Button("Use \(workspace.defaultSDK.description)") { input = workspace.defaultSDK.description }
-                    }
-                    Text("Enter major.minor or major.minor.patch. Major: 1–99; minor and patch: 0–99.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    SDKVersionField(input: $input, allowsPresets: !isRecovery)
                     if let target {
                         Text("\(app.version.description) → \(target.description)").monospaced()
                         if target == app.version { Text("This matches the current SDK. No change is needed.").foregroundStyle(.secondary) }
@@ -576,7 +624,7 @@ private struct SDKEditor: View {
             if let queued = workspace.requests[app.id], queued.verifiedRecovery == isRecovery {
                 input = queued.target.description
             } else {
-                input = isRecovery ? "" : app.version.description
+                input = isRecovery ? "" : (workspace.selectedPreset ?? app.version).description
             }
             verifiedBackup = false
         }

@@ -24,7 +24,46 @@ extension ReleaseTag {
     static let fixtureDestination = ReleaseTag(major: 27, minor: 2, patch: 0)
 }
 @main struct WorkspaceChecks {
+    @MainActor static func checkSDKPresets() {
+        let suite = "SDKShift.presets." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let system = ReleaseTag(major: 27, minor: 2, patch: 1)
+        let updated = ReleaseTag(major: 27, minor: 3, patch: 0)
+        let lower = ReleaseTag(major: 27, minor: 0, patch: 0)
+        let higher = ReleaseTag.fixtureDestination
+        assert(ReleaseTag.presets == [lower, higher])
+        let model = ShiftWorkspace(defaults: defaults, systemSDK: system)
+        assert(model.selectedPreset == nil && model.defaultSDK == system)
+        let old = AppEntry(id: "old", title: "Old", version: ReleaseTag(major: 26, minor: 0, patch: 0))
+        let current = AppEntry(id: "current", title: "Current", version: lower)
+        model.selectedPreset = lower
+        assert(model.defaultSDK == lower && model.queue.isEmpty)
+        model.enqueue(old)
+        model.enqueue(current)
+        assert(model.queue.count == 1 && model.requests[old.id]?.target == lower)
+        model.selectedPreset = higher
+        model.enqueue(current)
+        assert(model.requests[old.id]?.target == lower && model.requests[current.id]?.target == higher)
+        let reopened = ShiftWorkspace(defaults: defaults, systemSDK: updated)
+        assert(reopened.selectedPreset == higher && reopened.defaultSDK == higher)
+        reopened.selectedPreset = lower
+        reopened.enqueue(current)
+        reopened.enqueue(AppEntry(id: "higher", title: "Higher", version: higher))
+        assert(reopened.queue.isEmpty, "Quick changes never downgrade or queue identical tags")
+        reopened.inventory = [old, current]
+        assert(reopened.enqueueAll(target: reopened.defaultSDK))
+        assert(reopened.queue.count == 1 && reopened.requests[old.id]?.target == lower)
+        reopened.selectedPreset = nil
+        assert(reopened.defaultSDK == updated && reopened.requests[old.id]?.target == lower)
+        assert(ShiftWorkspace(defaults: defaults, systemSDK: system).defaultSDK == system)
+        defaults.set("99.0.0", forKey: "sdkshift.sdkPreset")
+        assert(ShiftWorkspace(defaults: defaults, systemSDK: system).defaultSDK == system)
+        print("PASS: SDK presets, system fallback, persistence, quick changes, pending targets and batch selection")
+    }
+
     @MainActor static func main() async throws {
+        checkSDKPresets()
         for (major, minor, patch) in [(27, 1, 0), (27, 2, 1), (28, 0, 0), (28, 3, 2)] {
             let actual = ReleaseTag.fromSystemVersion(OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: patch))
             assert(actual == ReleaseTag(major: major, minor: minor, patch: patch))
@@ -65,10 +104,10 @@ extension ReleaseTag {
         defaults.set(try JSONEncoder().encode(["a": original]), forKey: "originals")
         defaults.set(["a"], forKey: "forced")
         let systemDefault = ReleaseTag(major: 28, minor: 3, patch: 2)
-        let systemModel = ShiftWorkspace(defaults: defaults, defaultSDK: systemDefault)
+        let systemModel = ShiftWorkspace(defaults: defaults, systemSDK: systemDefault)
         systemModel.enqueue(AppEntry(id: "system-test", title: "System default", version: prior))
         assert(systemModel.queue.first?.target == systemDefault)
-        let model = ShiftWorkspace(defaults: defaults, defaultSDK: .fixtureDestination)
+        let model = ShiftWorkspace(defaults: defaults, systemSDK: .fixtureDestination)
         let a = AppEntry(id: "a", title: "A", version: prior)
         let b = AppEntry(id: "b", title: "B", version: .fixtureDestination)
         assert(model.recovery(for: a)?.original == original)
@@ -95,7 +134,7 @@ extension ReleaseTag {
         await model.execute(preview: false)
         let second = model.inventory.first(where: { $0.id == "a" })!
         assert(second.version == .fixtureDestination && model.recovery(for: second)?.original == original)
-        let reloaded = ShiftWorkspace(defaults: defaults, defaultSDK: .fixtureDestination)
+        let reloaded = ShiftWorkspace(defaults: defaults, systemSDK: .fixtureDestination)
         assert(reloaded.recovery(for: second)?.original == original)
         let drift = AppEntry(id: "a", title: "A", version: prior)
         assert(reloaded.recovery(for: drift) == nil)
@@ -112,7 +151,7 @@ extension ReleaseTag {
         let verifiedSuite = "SDKShift.verified." + UUID().uuidString
         let verifiedDefaults = UserDefaults(suiteName: verifiedSuite)!
         defer { verifiedDefaults.removePersistentDomain(forName: verifiedSuite) }
-        let verifiedModel = ShiftWorkspace(defaults: verifiedDefaults, defaultSDK: .fixtureDestination)
+        let verifiedModel = ShiftWorkspace(defaults: verifiedDefaults, systemSDK: .fixtureDestination)
         let external = AppEntry(id: "external.example", title: "External test app", version: prior)
         let knownBefore = ReleaseTag(major: 18, minor: 1, patch: 0)
         assert(!verifiedModel.enqueueVerifiedRecovery(external, verifiedSDK: prior))
@@ -130,7 +169,7 @@ extension ReleaseTag {
         await verifiedModel.execute(preview: false)
         let recovered = verifiedModel.inventory.first(where: { $0.id == external.id })!
         assert(recovered.version == knownBefore && verifiedModel.archive.recovery[external.id] == nil)
-        let reopened = ShiftWorkspace(defaults: verifiedDefaults, defaultSDK: .fixtureDestination)
+        let reopened = ShiftWorkspace(defaults: verifiedDefaults, systemSDK: .fixtureDestination)
         assert(reopened.recovery(for: recovered) == nil, "Verified recovery must not offer a bogus undo")
         reopened.enqueue(recovered, target: custom)
         await CacheGateway.shared.configure([recovered])
@@ -149,7 +188,7 @@ extension ReleaseTag {
         let bulkSuite = "SDKShift.bulk." + UUID().uuidString
         let bulkDefaults = UserDefaults(suiteName: bulkSuite)!
         defer { bulkDefaults.removePersistentDomain(forName: bulkSuite) }
-        let bulk = ShiftWorkspace(defaults: bulkDefaults, defaultSDK: .fixtureDestination)
+        let bulk = ShiftWorkspace(defaults: bulkDefaults, systemSDK: .fixtureDestination)
         let bulkTarget = ReleaseTag.fixtureDestination
         let older = AppEntry(id: "bulk.old", title: "Older", version: original)
         let matching = AppEntry(id: "bulk.same", title: "Same", version: bulkTarget)

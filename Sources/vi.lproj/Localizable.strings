@@ -70,6 +70,7 @@
 "The app list could not be read yet." = "The app list could not be read yet.";
 "Search apps or bundle IDs" = "Search apps or bundle IDs";
 "Legacy SDK" = "Legacy SDK";
+"Follow System (%@)" = "Theo hệ thống (%@)";
 "Default SDK" = "SDK mặc định";
 "Queue changes or restorations from Apps." = "Thêm thay đổi hoặc khôi phục từ mục Ứng dụng.";
 "This matches the current SDK. No change is needed." = "Trùng với SDK hiện tại. Không cần thay đổi.";

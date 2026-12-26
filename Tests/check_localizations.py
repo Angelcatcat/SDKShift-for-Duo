@@ -12,7 +12,7 @@ placeholder = re.compile(r'%(?:\d+\$)?(?:ll|l)?[du@f]')
 ui_source = (root / 'Sources/zh-Hans.lproj/Localizable.strings').read_text().split('// Engine messages')[0]
 ui_keys = set(re.findall(r'^"((?:[^"\\]|\\.)*)"\s*=', ui_source, re.M))
 ui_keys = {json.loads('"' + k + '"') for k in ui_keys}
-ui_keys |= {'Customize SDK', 'Default SDK', 'Current SDK', 'SDK version', 'Use 27.2.0', 'Invalid SDK version'}
+ui_keys |= {'Customize SDK', 'Default SDK', 'Follow System (%@)', 'Current SDK', 'SDK version', 'Use %@', 'Invalid SDK version'}
 for code in ['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'es', 'fr', 'de', 'vi']:
     values = read(root / f'Sources/{code}.lproj/Localizable.strings')
     assert ui_keys <= values.keys(), (code, ui_keys - values.keys())

@@ -70,6 +70,7 @@
 "The app list could not be read yet." = "The app list could not be read yet.";
 "Search apps or bundle IDs" = "Search apps or bundle IDs";
 "Legacy SDK" = "Legacy SDK";
+"Follow System (%@)" = "시스템 설정 따르기(%@)";
 "Default SDK" = "기본 SDK";
 "Queue changes or restorations from Apps." = "앱 화면에서 변경 또는 복원을 추가하세요.";
 "This matches the current SDK. No change is needed." = "현재 SDK와 같습니다. 변경할 필요가 없습니다.";

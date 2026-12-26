@@ -4,7 +4,9 @@
 
 Change an app's SDK version tag on iPhone Duo to explore display compatibility — **no reboot needed**.
 
-SDKShift edits the SDK version iOS stores for each app (in LaunchServices). The default target follows your device's iOS version (27.1 → 27.1.0, 27.2.1 → 27.2.1); you can also set any custom version per app. It does not recompile apps or upgrade iOS, and it does not guarantee native Duo layouts.
+SDKShift edits the SDK version tag iOS stores for each app in LaunchServices. This fork lets you pin the default to `27.0.0` or `27.2.0`, follow your iOS version, or enter a custom version per app. It does not recompile apps or upgrade iOS, and it does not guarantee native Duo layouts.
+
+**Build from this repository to use the SDK picker.** The Releases link below points to the upstream project.
 
 ## Supported versions
 
@@ -47,8 +49,8 @@ The App Group is **not hardcoded**. At launch the app reads `com.apple.security.
 
 ## How to use
 
-1. **Apps** tab: scan the app list (all apps show by default).
-2. On an app card tap **Customize SDK**, enter a version such as `27.3.1`, and tap **Queue change**. Tap **Pending** in the bottom panel to review all old → new pairs.
+1. In **Apps**, tap **Default SDK** and choose **Follow System** (initial setting), `27.0.0`, or `27.2.0`. The app remembers your choice for the version filter, quick changes, and the initial bulk target. Changing the default leaves apps and pending changes untouched.
+2. Open **Customize SDK** or **Set SDK for all apps**. Choose `27.0.0`, `27.2.0`, or type a version for this edit. Queue the changes and review the old and new versions in **Pending**. Queuing a batch replaces the previous queue.
 3. Tap **1. Check without writing** and read the report (write-access and lock results).
 4. Tap **2. Apply changes** and confirm. The app reloads `lsd`; then tap **About → Respring**. The change is live without a reboot.
 5. Check the app on both screens and in both orientations.
@@ -119,7 +121,7 @@ swiftc -parse-as-library Sources/ShiftWorkspace.swift Tests/WorkspaceChecks.swif
 python3 Tests/check_localizations.py
 ```
 
-- The default target is derived locally from `ProcessInfo.operatingSystemVersion` (including the patch part). It is not queried online and not taken from Xcode's build SDK.
+- **Follow System** uses the local `ProcessInfo.operatingSystemVersion`, including the patch version. Pinned versions stay the same across iOS updates. This setting is independent of Xcode's build SDK.
 - No SDK writes happen at launch. Keep recovery data before uninstalling.
 
 ## Project layout
